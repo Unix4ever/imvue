@@ -67,7 +67,7 @@ namespace ImVue {
 
     virtual void newLine();
 
-    void end();
+    virtual void end();
   };
 
   struct FlexLayout : public Layout {
@@ -77,11 +77,12 @@ namespace ImVue {
 
     void begin(ContainerElement* container);
 
+    // total sum of flex-grow values of all visible items
     float slices;
+    // length of the main axis left after subtracting all non-growing items
     float remainingLength;
+    // amount of main axis length per single flex-grow slice
     float step;
-    private:
-      float* getLength(const ImVec2& input);
   };
 
   struct StaticLayout : public Layout {

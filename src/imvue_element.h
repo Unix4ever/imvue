@@ -453,7 +453,7 @@ namespace ImVue {
         LAYOUT = 1 << 3
       };
 
-      // mutually excluding element states
+      // element states (css related)
       enum ElementState {
         HIDDEN   = 1 << 0,
         ACTIVE   = 1 << 1,
@@ -465,6 +465,7 @@ namespace ImVue {
         FOCUSED  = 1 << 7
       };
 
+      // element flags
       enum Flag {
         CONTAINER       = 1 << 0,
         PSEUDO_ELEMENT  = 1 << 1,
@@ -625,6 +626,24 @@ namespace ImVue {
        */
       inline ScriptState* getState() {
         return mScriptState;
+      }
+
+      /**
+       * Check if state flag is dirty
+       *
+       * @param flag Invalidation flag
+       */
+      inline bool isDirty(InvalidationFlag flag)  {
+        return mInvalidFlags & flag;
+      }
+
+      /**
+       * Reset invalidation flag
+       *
+       * @param flag Invalidation flag
+       */
+      inline void resetInvalidFlag(InvalidationFlag flag) {
+        mInvalidFlags ^= flag;
       }
 
       inline rapidxml::xml_node<>* node() { return mNode; }

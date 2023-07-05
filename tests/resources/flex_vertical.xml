@@ -6,25 +6,20 @@
 
   .flex {
     display: flex;
+    flex-direction: column;
+    width: 100px;
+    height: 300px;
+  }
+
+  .flex > * {
+    width: 50px;
   }
 </style>
 <template>
-  <div class="flex">
-    <div>1</div>
-    <div/>
-    <span/>
-    <input type="text"/>
-  </div>
+  <html>
+    <div class="flex" ref="container">
+      <div v-for="(e, index) in self.elements" :ref="'element' .. tostring(index)" :style="e.style">{{ index }}</div>
+    </div>
+  </html>
 </template>
-<script>
-  result = {
-    success = false
-  }
-
-  imvue = ImVue.new({
-    runTest = function(self)
-      result.success = true
-    end
-  })
-  return imvue
-</script>
+<script src="flex_vertical.lua"/>

@@ -125,6 +125,11 @@ namespace ImVue {
   class FontManager {
     public:
       struct FontHandle {
+        FontHandle()
+          : font(0)
+        {
+        }
+
         ImFont* font;
         ImFontConfig cfg;
         ImVector<ImWchar> glyphRanges;

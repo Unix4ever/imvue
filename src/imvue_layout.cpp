@@ -159,13 +159,20 @@ namespace ImVue {
     if(window) {
       window->DC.CursorMaxPos = ImMax(window->Pos - window->Scroll + max, window->DC.CursorMaxPos);
     }
+
+    container->resetInvalidFlag(Element::LAYOUT);
   }
 
   void processElement(Element* element, void* userdata)
   {
     FlexLayout* layout = (FlexLayout*)userdata;
+    // elements that do not take part in the layout flow
+    // should not consume any space
+    if(skipLayout(element) || !element->visible()) {
+      return;
+    }
+
     FlexSettings& flex = element->style()->flex;
-    IM_ASSERT(element->style()->displayBlock == false);
     if(flex.grow == 0) {
       ImRect rect = element->getMarginsRect();
 
@@ -257,12 +264,17 @@ namespace ImVue {
     } else {
       ImGui::SetCursorPos(ImVec2(lineEnd.x, cursorStart.y));
     }
+
+    ++index;
   }
 
   void FlexLayout::begin(ContainerElement* container)
   {
     Layout::begin(container);
     slices = 0.0f;
+    remainingLength = 0.0f;
+    step = 0.0f;
+
     FlexSettings& flex = container->style()->flex;
     if(flex.direction & FlexSettings::Row) {
       remainingLength = contentRegion.x;
@@ -270,11 +282,13 @@ namespace ImVue {
       remainingLength = contentRegion.y;
     }
 
-    // TODO: recalculate only if layout is invalid
+    // NOTE: this pass is intentionally executed every frame instead of being
+    // gated by the LAYOUT invalidation flag: child sizes and the container
+    // content region may change without raising the flag (window resize,
+    // dynamically measured elements), while the pass itself is O(children)
+    // and cheap comparing to the actual rendering.
     container->forEachChild(processElement, this);
     if(slices > 0.0f)
       step = remainingLength / slices;
-    else
-      step = 0.0f;
   }
 }

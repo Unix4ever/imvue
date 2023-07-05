@@ -19,8 +19,8 @@ set(LIBS
   ${OPENGL_LIBRARIES}
   ${GLEW_LIBRARIES}
   ${SDL2_LIBRARIES}
-  SDL2::SDL2main
-  SDL2::SDL2-static
+  #SDL2::SDL2main
+  #SDL2::SDL2-static
 )
 
 if(APPLE)
