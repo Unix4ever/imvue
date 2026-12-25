@@ -505,7 +505,6 @@ namespace ImVue {
         }
 
         mValue = ImStrdup(value);
-        ImGui::MemFree(value);
         mValueUpdated = true;
       }
 
