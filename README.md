@@ -3,7 +3,7 @@
 Declarative reactive ImGui bindings inspired by Vue.js.
 Almost no overhead, but relies on stl and c++11.
 
-[![Build Status](https://travis-ci.org/Unix4ever/imvue.svg?branch=master)](https://travis-ci.org/Unix4ever/imvue)
+[![Build Status](https://github.com/Unix4ever/imvue/actions/workflows/ci.yml/badge.svg)](https://github.com/Unix4ever/imvue/actions/workflows/ci.yml)
 
 Simple component template may look like that:
 

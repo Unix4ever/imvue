@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+jobs:
+  linux:
+    name: ${{ matrix.compiler }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build liblua5.3-dev cppcheck valgrind libbenchmark-dev
+          if [ "${{ matrix.compiler }}" = "clang" ]; then
+            sudo apt-get install -y clang
+          fi
+
+      - name: Generate bindings
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install -r tools/requirements.txt
+          cd tools
+          /tmp/venv/bin/python generate.py -f ../imgui/imgui.h
+
+      - name: Install GoogleTest
+        run: |
+          git clone --depth 1 --branch v1.14.0 https://github.com/google/googletest.git /tmp/googletest
+          cmake -S /tmp/googletest -B /tmp/googletest/build -DCMAKE_BUILD_TYPE=Release -DBUILD_GMOCK=OFF
+          sudo cmake --install /tmp/googletest/build
+
+      - name: Configure
+        run: |
+          # -fcommon: the vendored libcss has a stray `_ALIGNED` token in
+          # stylesheet.h that creates tentative common definitions, which
+          # fail to link with the default -fno-common of modern toolchains
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_C_COMPILER=${{ matrix.compiler }} \
+            -DCMAKE_CXX_COMPILER=${{ matrix.compiler == 'gcc' && 'g++' || 'clang++' }} \
+            -DCMAKE_C_FLAGS=-fcommon \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DBUILD_TESTS=ON \
+            -DBUILD_LUA_BINDINGS=ON \
+            -DIMVUE_LUA_VERSION=5.3
+
+      - name: Build
+        run: cmake --build build -j
+
+      - name: Static analysis
+        run: cppcheck --max-configs=1 --suppressions-list=.cppcheck -I src/ -I imgui/ src/ tests/ samples/simple/ --error-exitcode=7
+
+      - name: Unit tests
+        working-directory: build/tests
+        run: ./unit-tests
+
+      - name: Unit tests (leak check)
+        working-directory: build/tests
+        run: valgrind --error-exitcode=42 --leak-check=full ./unit-tests
+
+      - name: Benchmark
+        working-directory: build/tests
+        run: ./benchmark
