@@ -1,1 +1,5 @@
 *:src/rapidxml.hpp
+*:imgui/**
+unknownMacro:tests/benchmark/main.cpp
+objectIndex:imgui/imgui.h
+toomanyconfigs:*

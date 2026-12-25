@@ -353,7 +353,7 @@ namespace ImVue {
     if(s.x > 0) {
       size.x = ImMax(s.x, minSize.x);
     } else {
-      size.y = 0;
+      size.x = 0;
     }
 
     if(s.y > 0) {

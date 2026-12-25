@@ -926,14 +926,16 @@ namespace ImVue {
           &length, &unit) == CSS_MIN_WIDTH_SET) {
       minSize.x = parseUnits(length, unit, cs, ParseUnitsAxis::X);
     }
-    minSize.x = ImMax(minSize.x, cs.decoration.thickness[0] + cs.decoration.thickness[2] + cs.decoration.rounding[0] + cs.decoration.rounding[1]);
+    // NOTE: border radii are deliberately not included here: they only
+    // affect painting and must not inflate the minimum box dimensions
+    minSize.x = ImMax(minSize.x, cs.decoration.thickness[0] + cs.decoration.thickness[2]);
 
     if(css_computed_min_height(
           cs.style->styles[CSS_PSEUDO_ELEMENT_NONE],
           &length, &unit) == CSS_MIN_HEIGHT_SET) {
       minSize.y = parseUnits(length, unit, cs, ParseUnitsAxis::Y);
     }
-    minSize.y = ImMax(minSize.y, cs.decoration.thickness[1] + cs.decoration.thickness[3] + cs.decoration.rounding[2] + cs.decoration.rounding[3]);
+    minSize.y = ImMax(minSize.y, cs.decoration.thickness[1] + cs.decoration.thickness[3]);
 
     cs.element->minSize = minSize;
     if(minSize.x == 0 && minSize.y == 0) {
@@ -980,7 +982,12 @@ namespace ImVue {
       css_stylesheet_destroy(mInlineStyle);
     }
     cleanupClassCache();
-    destroy();
+    // never let exceptions escape from the destructor: destroy() may raise
+    // a StyleError on failed cleanup, which would call std::terminate
+    try {
+      destroy();
+    } catch(...) {
+    }
   }
 
   bool ComputedStyle::compute(Element* e)
@@ -1442,7 +1449,7 @@ namespace ImVue {
         flex.grow = FIXTOFLT(value);
       }
 
-      status = css_computed_flex_grow(
+      status = css_computed_flex_shrink(
         style->styles[CSS_PSEUDO_ELEMENT_NONE],
         &value
       );

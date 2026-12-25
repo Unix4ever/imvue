@@ -173,15 +173,32 @@ namespace ImVue {
     }
 
     FlexSettings& flex = element->style()->flex;
-    if(flex.grow == 0) {
-      ImRect rect = element->getMarginsRect();
+    bool row = layout->container->style()->flex.direction & FlexSettings::Row;
+    ImRect rect = element->getMarginsRect();
 
-      if(layout->container->style()->flex.direction & FlexSettings::Row) {
-        layout->remainingLength -= element->getSize().x + rect.Min.x + rect.Max.x;
+    if(flex.grow == 0) {
+      // an item with a declared flex-basis consumes the basis,
+      // everything else consumes its currently computed main-axis size
+      float base = flex.basis > 0.0f ? flex.basis :
+        (row ? element->getSize().x : element->getSize().y);
+
+      if(row) {
+        layout->remainingLength -= base + rect.Min.x + rect.Max.x;
       } else {
-        layout->remainingLength -= element->getSize().y + rect.Min.y + rect.Max.y;
+        layout->remainingLength -= base + rect.Min.y + rect.Max.y;
       }
     } else {
+      // a growing item starts from its flex-basis (if any): only the
+      // space left after all bases are accounted for is distributed
+      // among the grow slices
+      if(flex.basis > 0.0f) {
+        if(row) {
+          layout->remainingLength -= flex.basis + rect.Min.x + rect.Max.x;
+        } else {
+          layout->remainingLength -= flex.basis + rect.Min.y + rect.Max.y;
+        }
+      }
+
       layout->slices += flex.grow;
     }
   }
@@ -223,9 +240,17 @@ namespace ImVue {
       ImRect rect = element->getMarginsRect();
 
       if(container->style()->flex.direction & FlexSettings::Row) {
-        element->setSize(ImVec2(flex.grow * step - rect.Min.x - rect.Max.x, element->size.y));
+        element->setSize(ImVec2(flex.basis + flex.grow * step - rect.Min.x - rect.Max.x, element->size.y));
       } else {
-        element->setSize(ImVec2(element->size.x, flex.grow * step - rect.Min.y - rect.Max.y));
+        element->setSize(ImVec2(element->size.x, flex.basis + flex.grow * step - rect.Min.y - rect.Max.y));
+      }
+    } else if(flex.basis > 0.0f) {
+      // fixed basis without growing defines the main-axis size of the item;
+      // margins are additional to the basis, so no adjustments are needed
+      if(container->style()->flex.direction & FlexSettings::Row) {
+        element->setSize(ImVec2(flex.basis, element->size.y));
+      } else {
+        element->setSize(ImVec2(element->size.x, flex.basis));
       }
     }
 

@@ -643,7 +643,7 @@ namespace ImVue {
        * @param flag Invalidation flag
        */
       inline void resetInvalidFlag(InvalidationFlag flag) {
-        mInvalidFlags ^= flag;
+        mInvalidFlags &= ~flag;
       }
 
       inline rapidxml::xml_node<>* node() { return mNode; }

@@ -308,6 +308,133 @@ TEST_F(TestStyles, Dimensions)
   }
 }
 
+TEST_F(TestStyles, SetSizeClearsRequestedComponent)
+{
+  const char* doc = "<style>test { width: 100px; height: 50px; }</style>"
+    "<template><test id='sized'/></template>";
+
+  ImVue::Document& d = createDoc(doc);
+  renderDocument(d);
+
+  ImVector<TestElement*> els = d.getChildren<TestElement>("#sized", true);
+  ASSERT_EQ(els.size(), 1);
+
+  TestElement* element = els[0];
+  ASSERT_FLOAT_EQ(element->size.x, 100.0f);
+  ASSERT_FLOAT_EQ(element->size.y, 50.0f);
+
+  // regression: a non-positive width used to zero out the height
+  // and keep the stale width instead of clearing it
+  element->setSize(ImVec2(-10.0f, 20.0f));
+  EXPECT_FLOAT_EQ(element->size.x, 0.0f);
+  EXPECT_FLOAT_EQ(element->size.y, 20.0f);
+}
+
+TEST_F(TestStyles, ResetInvalidFlagIsIdempotent)
+{
+  const char* doc = "<template><test id='flagged'/></template>";
+
+  ImVue::Document& d = createDoc(doc);
+  renderDocument(d);
+
+  ImVector<TestElement*> els = d.getChildren<TestElement>("#flagged", true);
+  ASSERT_EQ(els.size(), 1);
+
+  TestElement* element = els[0];
+  element->invalidateFlags(ImVue::Element::LAYOUT);
+  ASSERT_TRUE(element->isDirty(ImVue::Element::LAYOUT));
+
+  element->resetInvalidFlag(ImVue::Element::LAYOUT);
+  ASSERT_FALSE(element->isDirty(ImVue::Element::LAYOUT));
+
+  // regression: resetting an already cleared flag used to toggle
+  // it back on (XOR), rebuilding the layout on alternating frames
+  element->resetInvalidFlag(ImVue::Element::LAYOUT);
+  ASSERT_FALSE(element->isDirty(ImVue::Element::LAYOUT));
+}
+
+TEST_F(TestStyles, BorderRadiusDoesNotInflateMinSize)
+{
+  const char* doc = "<style>"
+      "test.rounded { width: 10px; height: 10px; border-radius: 50px; }"
+      "test.min-width { width: 10px; min-width: 30px; }"
+    "</style>"
+    "<template>"
+      "<test id='rounded' class='rounded'/>"
+      "<test id='min-width' class='min-width'/>"
+    "</template>";
+
+  ImVue::Document& d = createDoc(doc);
+  // two frames: min size is applied through the style callbacks
+  // starting from the second one
+  renderDocument(d, 2);
+
+  {
+    ImVector<TestElement*> els = d.getChildren<TestElement>("#rounded", true);
+    ASSERT_EQ(els.size(), 1);
+
+    // regression: border radii used to be added to the minimum size,
+    // inflating the box beyond the declared dimensions
+    EXPECT_FLOAT_EQ(els[0]->size.x, 10.0f);
+    EXPECT_FLOAT_EQ(els[0]->size.y, 10.0f);
+  }
+
+  {
+    // an explicit min-width still applies
+    ImVector<TestElement*> els = d.getChildren<TestElement>("#min-width", true);
+    ASSERT_EQ(els.size(), 1);
+
+    EXPECT_FLOAT_EQ(els[0]->size.x, 30.0f);
+  }
+}
+
+TEST_F(TestStyles, FlexItemProperties)
+{
+  const char* doc = "<style>"
+      ".container { display: flex; }"
+      ".both { flex-grow: 3; flex-shrink: 2; }"
+      ".shrink-only { flex-shrink: 4; }"
+      ".basis { flex-basis: 25px; }"
+    "</style>"
+    "<template>"
+      "<test class='container'>"
+        "<test id='item-both' class='both'/>"
+        "<test id='item-shrink-only' class='shrink-only'/>"
+        "<test id='item-basis' class='basis'/>"
+      "</test>"
+    "</template>";
+
+  ImVue::Document& d = createDoc(doc);
+  renderDocument(d);
+
+  {
+    ImVector<TestElement*> els = d.getChildren<TestElement>("#item-both", true);
+    ASSERT_EQ(els.size(), 1);
+
+    const ImVue::FlexSettings& flex = els[0]->style()->flex;
+    EXPECT_FLOAT_EQ(flex.grow, 3.0f);
+    // regression: flex-shrink used to be read with the flex-grow
+    // getter, so the shrink value was never picked up
+    EXPECT_FLOAT_EQ(flex.shrink, 2.0f);
+  }
+
+  {
+    ImVector<TestElement*> els = d.getChildren<TestElement>("#item-shrink-only", true);
+    ASSERT_EQ(els.size(), 1);
+
+    const ImVue::FlexSettings& flex = els[0]->style()->flex;
+    EXPECT_FLOAT_EQ(flex.grow, 0.0f);
+    EXPECT_FLOAT_EQ(flex.shrink, 4.0f);
+  }
+
+  {
+    ImVector<TestElement*> els = d.getChildren<TestElement>("#item-basis", true);
+    ASSERT_EQ(els.size(), 1);
+
+    EXPECT_FLOAT_EQ(els[0]->style()->flex.basis, 25.0f);
+  }
+}
+
 TEST_F(TestStyles, Position)
 {
   const char* doc = "<style>"

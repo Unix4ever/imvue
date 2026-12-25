@@ -98,7 +98,9 @@ INSTANTIATE_TEST_CASE_P(
   TestLayouts,
   ::testing::Values(
     "flex_vertical.xml",
-    "flex_horizontal.xml"
+    "flex_horizontal.xml",
+    "flex_basis.xml",
+    "flex_basis_vertical.xml"
   ));
 
 #endif

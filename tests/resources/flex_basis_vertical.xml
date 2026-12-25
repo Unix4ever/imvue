@@ -1,0 +1,25 @@
+<style>
+  * {
+    padding: 0;
+    margin: 0;
+  }
+
+  .flex {
+    display: flex;
+    flex-direction: column;
+    width: 100px;
+    height: 300px;
+  }
+
+  .flex > * {
+    width: 50px;
+  }
+</style>
+<template>
+  <html>
+    <div class="flex" ref="container">
+      <div v-for="(e, index) in self.elements" :ref="'element' .. tostring(index)" :style="e.style">{{ index }}</div>
+    </div>
+  </html>
+</template>
+<script src="flex_basis_vertical.lua"/>
